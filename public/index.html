@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Twitch Clip Downloader</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(135deg, #0f172a, #111827, #1e293b);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      color: white;
+      padding: 20px;
+    }
+
+    .bg1,
+    .bg2 {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(80px);
+    }
+
+    .bg1 {
+      width: 500px;
+      height: 500px;
+      background: rgba(168,85,247,0.35);
+      top: -150px;
+      right: -150px;
+    }
+
+    .bg2 {
+      width: 400px;
+      height: 400px;
+      background: rgba(59,130,246,0.25);
+      bottom: -120px;
+      left: -120px;
+    }
+
+    .container {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 520px;
+      background: rgba(17,24,39,0.85);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 28px;
+      padding: 40px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.45);
+    }
+
+    .logo {
+      width: 80px;
+      height: 80px;
+      border-radius: 22px;
+      background: linear-gradient(135deg, #a855f7, #7c3aed);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 34px;
+      margin-bottom: 20px;
+      box-shadow: 0 10px 30px rgba(124,58,237,0.45);
+    }
+
+    h1 {
+      font-size: 2rem;
+      margin-bottom: 10px;
+    }
+
+    .subtitle {
+      color: #94a3b8;
+      margin-bottom: 30px;
+      line-height: 1.5;
+    }
+
+    .input-group {
+      margin-bottom: 22px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 10px;
+      font-weight: 600;
+    }
+
+    input,
+    select {
+      width: 100%;
+      padding: 15px 18px;
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,0.08);
+      background: rgba(255,255,255,0.05);
+      color: white;
+      font-size: 1rem;
+      outline: none;
+    }
+
+    input::placeholder {
+      color: #64748b;
+    }
+
+    select option {
+      background: #111827;
+    }
+
+    button {
+      width: 100%;
+      padding: 16px;
+      border: none;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #a855f7, #7c3aed);
+      color: white;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.3s ease;
+      box-shadow: 0 10px 25px rgba(124,58,237,0.35);
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+    }
+
+    #status {
+      margin-top: 20px;
+      padding: 14px;
+      border-radius: 14px;
+      display: none;
+      font-size: 0.95rem;
+    }
+
+    .success {
+      display: block !important;
+      background: rgba(34,197,94,0.15);
+      color: #86efac;
+    }
+
+    .error {
+      display: block !important;
+      background: rgba(239,68,68,0.15);
+      color: #fca5a5;
+    }
+
+    .footer {
+      margin-top: 25px;
+      text-align: center;
+      color: #64748b;
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="bg1"></div>
+  <div class="bg2"></div>
+
+  <div class="container">
+
+    <div class="logo">🎬</div>
+
+    <h1>Twitch Clip Downloader</h1>
+
+    <p class="subtitle">
+      Paste a Twitch clip link, choose your preferred quality, and download it as an MP4 file.
+    </p>
+
+    <div class="input-group">
+      <label>Twitch Clip URL</label>
+      <input type="text" id="clipUrl" placeholder="https://clips.twitch.tv/...">
+    </div>
+
+    <div class="input-group">
+      <label>Video Quality</label>
+      <select id="quality">
+        <option value="1080">1080p</option>
+        <option value="720">720p</option>
+        <option value="480">480p</option>
+        <option value="360">360p</option>
+      </select>
+    </div>
+
+    <button onclick="downloadClip()">
+      Download MP4
+    </button>
+
+    <div id="status"></div>
+
+    <div class="footer">
+      Modern Twitch Downloader UI
+    </div>
+
+  </div>
+
+  <script>
+    async function downloadClip() {
+      const clipUrl = document.getElementById('clipUrl').value.trim();
+      const quality = document.getElementById('quality').value;
+      const status = document.getElementById('status');
+
+      status.className = '';
+      status.style.display = 'none';
+
+      if (!clipUrl) {
+        showStatus('Please enter a Twitch clip URL.', 'error');
+        return;
+      }
+
+      try {
+        showStatus('Downloading clip...', 'success');
+
+        const response = await fetch('/download', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            url: clipUrl,
+            quality: quality
+          })
+        });
+
+        if (!response.ok) {
+          throw new Error('Download failed');
+        }
+
+        const blob = await response.blob();
+
+        const url = window.URL.createObjectURL(blob);
+
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'twitch-clip.mp4';
+
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+
+        showStatus('Download started successfully!', 'success');
+      }
+      catch (err) {
+        showStatus('Error downloading clip.', 'error');
+      }
+    }
+
+    function showStatus(message, type) {
+      const status = document.getElementById('status');
+      status.innerText = message;
+      status.className = type;
+      status.style.display = 'block';
+    }
+  </script>
+
+</body>
+</html>
